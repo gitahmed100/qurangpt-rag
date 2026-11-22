@@ -1,17 +1,176 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>QuranGPT</title>
-<style>body{font-family:system-ui,"Noto Naskh Arabic",serif;max-width:760px;margin:2rem auto;padding:0 1rem}
-textarea{width:100%;font-size:1.1rem;padding:.6rem}button{padding:.5rem 1.2rem;font-size:1rem}
-.src{border:1px solid #ccc;border-radius:8px;padding:.6rem;margin:.6rem 0}.src small{color:#666}
-#ans{white-space:pre-wrap;line-height:2;margin-top:1rem}</style></head><body>
-<h1>QuranGPT</h1><p>مساعد دراسي للقرآن والتفسير — ليس مرجعًا للفتوى.</p>
-<textarea id="q" rows="3" placeholder="اكتب سؤالك هنا"></textarea><br><button onclick="ask()">اسأل</button>
-<div id="ans"></div><div id="srcs"></div>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuranGPT | اسأل عن القرآن وتفسيره</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1F4F2;--card:#FFFFFF;--ink:#14262C;--muted:#5A6B70;--line:#D3DBD7;
+  --accent:#0E5A6B;--on-accent:#FFFFFF;--gold:#9A6A14;--gold-bg:#F6EBD3;--err:#9B2C2C;--err-bg:#FBEAEA;
+  --serif:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;
+  --ui:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --paper:#0C1A1F;--card:#13262D;--ink:#E5EEEA;--muted:#92A5A8;--line:#25393F;
+    --accent:#52B5C6;--on-accent:#06222A;--gold:#E2B55C;--gold-bg:#2A2414;--err:#F0A0A0;--err-bg:#2E1A1A;
+  }
+}
+:root[data-theme=dark]{
+  --paper:#0C1A1F;--card:#13262D;--ink:#E5EEEA;--muted:#92A5A8;--line:#25393F;
+  --accent:#52B5C6;--on-accent:#06222A;--gold:#E2B55C;--gold-bg:#2A2414;--err:#F0A0A0;--err-bg:#2E1A1A;
+}
+*{box-sizing:border-box}
+html{color-scheme:light dark;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.8 var(--ui);
+  background-image:radial-gradient(900px 340px at 85% -80px,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.45rem var(--serif);color:var(--accent);letter-spacing:.01em}
+.brand svg{width:30px;height:30px}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:1.1rem}
+.iconbtn:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
+
+.hero{padding:30px 0 6px}
+h1{font:700 clamp(2.1rem,6.5vw,3.4rem)/1.35 var(--serif);margin:0 0 12px}
+.lede{margin:0 0 26px;max-width:36em;color:var(--muted);font-size:1.05rem}
+
+.ask{background:var(--card);border:1.5px solid var(--line);border-radius:22px 22px 22px 8px;padding:16px 18px 14px;transition:border-color .15s,box-shadow .15s}
+.ask:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+textarea{display:block;width:100%;min-height:3.9em;border:0;outline:0;resize:none;background:transparent;color:inherit;font:400 1.3rem/1.9 var(--serif)}
+textarea::placeholder{color:var(--muted);opacity:.8}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px}
+.hint{color:var(--muted);font-size:.84rem}
+.go{border:0;border-radius:12px;padding:10px 30px;background:var(--accent);color:var(--on-accent);font:600 1rem var(--ui);cursor:pointer;transition:transform .1s}
+.go:hover{transform:translateY(-1px)}
+.go:disabled{opacity:.6;cursor:wait;transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 16px;font:inherit;font-size:.92rem;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+
+#out{margin:34px 0 10px;scroll-margin-top:12px}
+h2{font:700 1.2rem var(--serif);margin:0 0 10px;color:var(--accent)}
+.answer{background:var(--card);border:1px solid var(--line);border-inline-start:6px solid var(--accent);border-radius:8px 20px 20px 8px;padding:22px 26px 14px}
+.ans p{margin:0 0 14px;font:400 1.38rem/2.2 var(--serif)}
+.cite{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;margin-inline:.18em;padding:0 .3em;border-radius:50%;
+  border:1.5px solid var(--gold);background:var(--gold-bg);color:var(--gold);font:600 .68em var(--ui);line-height:1;cursor:pointer;vertical-align:.3em}
+.cite:hover{background:var(--gold);color:var(--card)}
+.st{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px}
+.meta{font:400 .85rem var(--ui);color:var(--muted)}
+
+.src{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:6px 14px 14px 6px;padding:14px 18px;margin-bottom:12px}
+.src.q{border-inline-start-color:var(--gold)}
+.src.flash{animation:fl 1.4s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.9rem}
+.num{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);font:600 .85rem var(--ui)}
+.bk{font-weight:600}
+.ref{color:var(--muted)}
+.sc{margin-inline-start:auto;font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 10px}
+.tx{margin-top:8px;font:400 1.15rem/2.1 var(--serif)}
+.tx.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.more{border:0;background:none;color:var(--accent);font:500 .88rem var(--ui);cursor:pointer;padding:4px 0}
+
+.sk{height:16px;border-radius:8px;margin:14px 0;background:linear-gradient(90deg,var(--line) 30%,transparent 50%,var(--line) 70%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.err{background:var(--err-bg);color:var(--err);border-radius:12px;padding:16px 20px}
+.err small{display:block;margin-top:6px;opacity:.85}
+footer{margin:50px 0 36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+@media (max-width:560px){.ans p{font-size:1.2rem}.answer{padding:18px}.sc{margin-inline-start:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="20" height="20"/><rect x="6" y="6" width="20" height="20" transform="rotate(45 16 16)"/></g></svg>
+      QuranGPT
+    </div>
+    <button class="iconbtn" id="theme" aria-label="تبديل المظهر" title="تبديل المظهر">◐</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>اسأل عن القرآن وتفسيره</h1>
+      <p class="lede">اكتب سؤالك بالعربية، وستجد الإجابة مبنية على نصوص الآيات وكتب التفسير، مع رقم المصدر بعد كل معلومة لتتحقق منه بنفسك.</p>
+      <div class="ask">
+        <textarea id="q" rows="2" placeholder="مثال: ما معنى آية الكرسي؟" aria-label="سؤالك"></textarea>
+        <div class="row">
+          <span class="hint">Enter للإرسال، وShift+Enter لسطر جديد</span>
+          <button class="go" id="go">اسأل</button>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+    <div id="out" aria-live="polite"></div>
+  </main>
+
+  <footer>أداة للدراسة والبحث في النصوص، وليست مرجعًا للفتوى. ارجع إلى أهل العلم في الأحكام الشرعية، وتحقق من كل مصدر بنفسك.</footer>
+</div>
+
 <script>
-async function ask(){const a=document.getElementById('ans'),s=document.getElementById('srcs');a.textContent='...';s.innerHTML='';
-const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:document.getElementById('q').value})});
-const d=await r.json();a.textContent=d.answer;
-d.sources.forEach(x=>{const e=document.createElement('div');e.className='src';
-const h=document.createElement('b');h.textContent=`[${x.n}] ${x.book} — ${x.surah}:${x.ayah}`;
-const t=document.createElement('p');t.textContent=x.text;e.append(h,t);s.append(e)})}
-</script></body></html>
+const SUR="الفاتحة،البقرة،آل عمران،النساء،المائدة،الأنعام،الأعراف،الأنفال،التوبة،يونس،هود،يوسف،الرعد،إبراهيم،الحجر،النحل،الإسراء،الكهف،مريم،طه،الأنبياء،الحج،المؤمنون،النور،الفرقان،الشعراء،النمل،القصص،العنكبوت،الروم،لقمان،السجدة،الأحزاب،سبأ،فاطر،يس،الصافات،ص،غافر،فصلت،الشورى،الزخرف،الدخان،الجاثية،الأحقاف،محمد،الفتح،الحجرات،ق،الذاريات،الطور،النجم،القمر،الرحمن،الواقعة،الحديد،المجادلة،الحشر،الممتحنة،الصف،الجمعة،المنافقون،التغابن،الطلاق،التحريم،الملك،القلم،الحاقة،المعارج،نوح،الجن،المزمل،المدثر،القيامة،الإنسان،المرسلات،النبأ،النازعات،عبس،التكوير،الانفطار،المطففين،الانشقاق،البروج،الطارق،الأعلى،الغاشية،الفجر،البلد،الشمس،الليل،الضحى،الشرح،التين،العلق،القدر،البينة،الزلزلة،العاديات،القارعة،التكاثر،العصر،الهمزة،الفيل،قريش،الماعون،الكوثر،الكافرون،النصر،المسد،الإخلاص،الفلق،الناس".split("،");
+const EXAMPLES=["ما معنى آية الكرسي؟","ماذا يقول القرآن عن الصبر عند البلاء؟","ما تفسير سورة الإخلاص؟","ما الحكمة من الصيام؟"];
+const $=s=>document.querySelector(s), out=$("#out"), btn=$("#go"), box=$("#q");
+const nf=new Intl.NumberFormat("ar-EG",{useGrouping:false});
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function answerHTML(text,max){
+  return esc(text).split(/\n{2,}/).map(p=>"<p>"+p.replace(/\n/g,"<br>").replace(/\[(\d{1,2})\]/g,
+    (m,n)=>(+n>=1&&+n<=max)?`<button class="cite" data-n="${n}" aria-label="المصدر ${n}">${nf.format(n)}</button>`:m)+"</p>").join("");
+}
+function card(s){
+  const isQ=s.book==="القرآن الكريم", long=s.text.length>320;
+  return `<article class="src${isQ?" q":""}" id="src-${s.n}">
+    <div class="sh"><span class="num">${nf.format(s.n)}</span><span class="bk">${esc(s.book)}</span>
+    <span class="ref">سورة ${esc(SUR[s.surah-1]||s.surah)}، الآية ${nf.format(s.ayah)}</span>
+    <span class="sc" title="درجة التطابق مع السؤال">${nf.format(Math.round(s.score*100))}٪</span></div>
+    <div class="tx${long?" clamp":""}">${esc(s.text).replace(/\n/g,"<br>")}</div>
+    ${long?'<button class="more">عرض المزيد</button>':""}</article>`;
+}
+function render(d){
+  const src=d.sources||[];
+  out.innerHTML=`<section class="answer"><h2>الإجابة</h2><div class="ans">${answerHTML(d.answer||"",src.length)}</div></section>`+
+    (src.length?`<h2 class="st">المصادر <span class="meta">${nf.format(src.length)} مقاطع، زمن الاستجابة ${nf.format(d.latency_s??0)} ثانية</span></h2>`+src.map(card).join(""):"");
+}
+const skeleton='<div class="answer"><div class="sk" style="width:35%"></div><div class="sk"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:70%"></div></div>';
+
+async function ask(q){
+  q=q.trim(); if(!q) return;
+  box.value=q; btn.disabled=true; btn.textContent="جارٍ البحث…"; out.innerHTML=skeleton;
+  out.scrollIntoView({behavior:"smooth",block:"start"});
+  try{
+    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    render(await r.json());
+  }catch(e){
+    out.innerHTML=`<div class="err" role="alert"><b>تعذّر الحصول على إجابة.</b>
+      <small>تأكد أن الخادم يعمل وأن الفهرس قد بُني ومفتاح النموذج موجود في ملف .env، ثم أعد المحاولة. التفاصيل في نافذة الأوامر. (${esc(e.message)})</small></div>`;
+  }finally{ btn.disabled=false; btn.textContent="اسأل"; }
+}
+
+$("#chips").innerHTML=EXAMPLES.map(t=>`<button class="chip">${esc(t)}</button>`).join("");
+$("#chips").addEventListener("click",e=>{const c=e.target.closest(".chip"); if(c) ask(c.textContent);});
+btn.addEventListener("click",()=>ask(box.value));
+box.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault(); ask(box.value);} });
+out.addEventListener("click",e=>{
+  const c=e.target.closest(".cite");
+  if(c){ const el=document.getElementById("src-"+c.dataset.n); if(el){ el.querySelector(".tx")?.classList.remove("clamp"); el.querySelector(".more")?.remove();
+    el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); } return; }
+  const m=e.target.closest(".more");
+  if(m){ const t=m.previousElementSibling; const open=t.classList.toggle("clamp"); m.textContent=open?"عرض المزيد":"عرض أقل"; }
+});
+$("#theme").addEventListener("click",()=>{
+  const r=document.documentElement, dark=getComputedStyle(r).colorScheme.startsWith("dark")&&r.dataset.theme!=="light"
+    ||r.dataset.theme==="dark";
+  r.dataset.theme=dark?"light":"dark";
+});
+</script>
+</body>
+</html>
