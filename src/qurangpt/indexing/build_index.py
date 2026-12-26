@@ -19,7 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
+_p = Path(__file__).resolve().parents
+ROOT = _p[3] if len(_p) > 3 else Path.cwd()
 MODEL = os.getenv("EMBED_MODEL", "intfloat/multilingual-e5-base")
 
 
